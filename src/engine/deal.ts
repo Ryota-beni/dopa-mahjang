@@ -96,7 +96,7 @@ export function drawTurns(seat: number): number[] {
 }
 
 /** 打牌: 引いた牌が余分ならそれ、なければ余分な牌を1つ */
-function chooseDiscard(hand: readonly number[], target: readonly number[], drawn: number): number {
+export function chooseDiscard(hand: readonly number[], target: readonly number[], drawn: number): number {
   if (hand[drawn] > target[drawn]) return drawn;
   for (let k = 0; k < KIND_COUNT; k++) {
     if (hand[k] > target[k]) return k;

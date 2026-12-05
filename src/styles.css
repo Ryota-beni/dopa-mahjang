@@ -702,3 +702,12 @@ button {
     transform: none;
   }
 }
+
+/* 牌の図柄（SVG）は牌の面の内側に収める */
+.tile > svg {
+  position: absolute;
+  inset: 9% 10%;
+  width: 80%;
+  height: 80%;
+  pointer-events: none;
+}

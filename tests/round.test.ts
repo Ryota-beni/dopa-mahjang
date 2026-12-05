@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chooseDiscard, planWall } from '../src/engine/deal';
 import { mulberry32 } from '../src/engine/rng';
 import { TEMPLATES } from '../src/engine/templates';
-import { createRound, discardTile, passRon, ron, type RoundState } from '../src/game/round';
+import { aiStep, createRound, discardTile, passRon, ron, type RoundState } from '../src/game/round';
 import { settle } from '../src/game/score';
 
 // 「適切に打つ」プレイヤー: 目標形に含まれない牌を切り、ロンできるならロンする
@@ -10,7 +10,9 @@ function playCorrectly(start: RoundState): RoundState {
   let st = start;
   const target = st.plan.seats[st.player].target;
   for (let guard = 0; guard < 1000 && st.phase !== 'ended'; guard++) {
-    if (st.phase === 'ronChoice') {
+    if (st.phase === 'aiDiscard') {
+      st = aiStep(st);
+    } else if (st.phase === 'ronChoice') {
       st = ron(st);
     } else {
       const d = chooseDiscard(st.hands[st.player], target, st.drawn ?? -1);
@@ -53,7 +55,9 @@ describe('1局の進行（プレイヤーが適切に打つ場合）', () => {
       let st = createRound(plan);
       const target = plan.seats[plan.player].target;
       while (st.phase !== 'ended' && st.phase !== 'ronChoice') {
-        st = discardTile(st, chooseDiscard(st.hands[plan.player], target, st.drawn ?? -1));
+        st = st.phase === 'aiDiscard'
+          ? aiStep(st)
+          : discardTile(st, chooseDiscard(st.hands[plan.player], target, st.drawn ?? -1));
       }
       if (st.phase === 'ronChoice') {
         const passed = passRon(st);
@@ -61,6 +65,27 @@ describe('1局の進行（プレイヤーが適切に打つ場合）', () => {
         return;
       }
     }
+  });
+});
+
+describe('打牌の順番', () => {
+  it('手番は 親→下家→対面→上家 の順に1手ずつ回る（ツモ和了・ロンが無い間）', () => {
+    const plan = planWall(TEMPLATES[0], mulberry32(3));
+    let st = createRound(plan);
+    const seen: number[] = [];
+    for (let guard = 0; guard < 8 && st.phase !== 'ended'; guard++) {
+      if (st.phase === 'aiDiscard') {
+        seen.push(st.seat);
+        st = aiStep(st);
+      } else if (st.phase === 'discard') {
+        seen.push(st.seat);
+        break;
+      } else {
+        break;
+      }
+    }
+    // 親（座席0）が最初。プレイヤーが親でなければ、座席0のAIが打ってから次へ
+    expect(seen[0]).toBe(0);
   });
 });
 

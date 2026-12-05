@@ -30,7 +30,8 @@ export interface RoundState {
   /** いま引いた牌（表示用） */
   drawn: number | null;
   /** discard: プレイヤーの打牌待ち / ronChoice: 放銃牌にロンできる / ended: 終局 */
-  phase: 'discard' | 'ronChoice' | 'ended';
+  /** discard: プレイヤーの打牌待ち / aiDiscard: AIの打牌待ち（aiStepで進める） / ronChoice: 放銃牌にロンできる / ended: 終局 */
+  phase: 'discard' | 'aiDiscard' | 'ronChoice' | 'ended';
   ronCandidates: number[];
   pendingDiscard: number | null;
   pendingFrom: number | null;
@@ -104,53 +105,60 @@ export function passRon(state: RoundState): RoundState {
   return beginTurn(st);
 }
 
-/** 次のプレイヤーの打牌待ち（または終局）まで、AIの手を進める */
+/**
+ * 現在のターンの座席が引く（ツモ和了なら終局）。
+ * プレイヤーなら打牌待ち、AIなら打牌待ち（aiDiscard）で止まる。
+ * 1手ずつ進められるように、AIの打牌は aiStep で行う。
+ */
 function beginTurn(st: RoundState): RoundState {
-  for (;;) {
-    if (st.turn > MAX_TURN) {
-      st.phase = 'ended';
-      st.ended = { draw: true, winner: null, from: null, win: null, multiplier: 0, yaku: [] };
-      return st;
-    }
-    const seat = st.turn % 4;
-    const drawn = st.plan.wall[DEALER_EXTRA_SLOT + st.turn];
-    st.seat = seat;
-    st.drawn = drawn;
-    st.hands[seat][drawn]++;
-
-    const own = evaluateWin({
-      closed: st.hands[seat],
-      winTile: drawn,
-      tsumo: true,
-      tenhou: st.turn === 0 && seat === 0,
-      chiihou: st.turn === seat && seat !== 0,
-    });
-    if (own.isWin) {
-      st.phase = 'ended';
-      st.ended = {
-        draw: false,
-        winner: seat,
-        from: null,
-        win: 'tsumo',
-        multiplier: own.multiplier,
-        yaku: own.yakuman.map((h) => h.name),
-      };
-      return st;
-    }
-
-    if (seat === st.player) {
-      st.phase = 'discard';
-      return st;
-    }
-
-    // AI: 計画どおりの目標形に従って切る（想定外なら引いた牌を切る）
-    let d = chooseDiscard(st.hands[seat], st.plan.seats[seat].target, drawn);
-    if (d < 0) d = drawn;
-    st.hands[seat][d]--;
-    st.discards[seat].push(d);
-    if (afterDiscard(st, seat, d)) return st;
-    st.turn++;
+  if (st.turn > MAX_TURN) {
+    st.phase = 'ended';
+    st.ended = { draw: true, winner: null, from: null, win: null, multiplier: 0, yaku: [] };
+    return st;
   }
+  const seat = st.turn % 4;
+  const drawn = st.plan.wall[DEALER_EXTRA_SLOT + st.turn];
+  st.seat = seat;
+  st.drawn = drawn;
+  st.hands[seat][drawn]++;
+
+  const own = evaluateWin({
+    closed: st.hands[seat],
+    winTile: drawn,
+    tsumo: true,
+    tenhou: st.turn === 0 && seat === 0,
+    chiihou: st.turn === seat && seat !== 0,
+  });
+  if (own.isWin) {
+    st.phase = 'ended';
+    st.ended = {
+      draw: false,
+      winner: seat,
+      from: null,
+      win: 'tsumo',
+      multiplier: own.multiplier,
+      yaku: own.yakuman.map((h) => h.name),
+    };
+    return st;
+  }
+
+  st.phase = seat === st.player ? 'discard' : 'aiDiscard';
+  return st;
+}
+
+/** AIの打牌（1手分）。計画どおりの目標形に従って切る。想定外なら引いた牌を切る */
+export function aiStep(state: RoundState): RoundState {
+  if (state.phase !== 'aiDiscard') throw new Error('not AI discard phase');
+  const st = clone(state);
+  const seat = st.seat;
+  const drawn = st.drawn ?? -1;
+  let d = chooseDiscard(st.hands[seat], st.plan.seats[seat].target, drawn);
+  if (d < 0) d = drawn;
+  st.hands[seat][d]--;
+  st.discards[seat].push(d);
+  if (afterDiscard(st, seat, d)) return st;
+  st.turn++;
+  return beginTurn(st);
 }
 
 /**

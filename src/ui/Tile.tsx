@@ -1,9 +1,5 @@
 import type { ReactNode } from 'react';
-import { isHonor } from '../engine/tiles';
-
-const HONOR_CHARS = ['東', '南', '西', '北', '白', '發', '中'];
-const SUIT_CHARS = ['萬', '筒', '索'];
-const SUIT_CLASS = ['m', 'p', 's'];
+import { TileFace } from './TileFace';
 
 export type TileSize = 'lg' | 'md' | 'sm';
 
@@ -28,20 +24,7 @@ export function Tile({ kind, size = 'md', onClick, hint, fresh }: TileProps) {
 
   if (kind === undefined) return <div className={className} aria-hidden="true" />;
 
-  let face: ReactNode;
-  if (isHonor(kind)) {
-    const ch = HONOR_CHARS[kind - 27];
-    face = <span className={`honor honor-${kind - 27}`}>{ch}</span>;
-  } else {
-    const n = (kind % 9) + 1;
-    const suit = Math.floor(kind / 9);
-    face = (
-      <>
-        <span className={`num num-${SUIT_CLASS[suit]}`}>{n}</span>
-        <span className="suit-label">{SUIT_CHARS[suit]}</span>
-      </>
-    );
-  }
+  const face: ReactNode = <TileFace kind={kind} />;
 
   if (onClick) {
     return (

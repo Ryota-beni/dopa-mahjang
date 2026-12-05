@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { planWall } from './engine/deal';
 import { sampleOutcome } from './engine/distribution';
 import { mulberry32 } from './engine/rng';
 import { expandCounts, labelOf } from './engine/tiles';
-import { createRound, discardTile, passRon, ron, type RoundState } from './game/round';
+import { aiStep, createRound, discardTile, passRon, ron, type RoundState } from './game/round';
 import { START_POINTS, settle } from './game/score';
 import { Tile } from './ui/Tile';
 import { SeatArea } from './ui/Table';
 
 // ?debug=1 で、今局の想定役満と「切ると想定どおりになる牌」を表示する（確認用）
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
+// AIの1手ごとの間（ms）。順番が目で追えるように少し間を空ける
+const AI_TURN_MS = 750;
 const WALL_TOTAL = 136;
 const DEALER_TURN_OFFSET = 53;
 
@@ -22,6 +24,15 @@ export function App() {
   const [round, setRound] = useState<RoundState | null>(null);
   const [roundNo, setRoundNo] = useState(0);
   const [scores, setScores] = useState<number[]>([START_POINTS, START_POINTS, START_POINTS, START_POINTS]);
+
+  // AIの打牌を、手番の順番どおりに1手ずつ進める
+  useEffect(() => {
+    if (round?.phase !== 'aiDiscard') return;
+    const t = window.setTimeout(() => {
+      setRound((s) => (s && s.phase === 'aiDiscard' ? aiStep(s) : s));
+    }, AI_TURN_MS);
+    return () => window.clearTimeout(t);
+  }, [round]);
 
   function startRound() {
     const outcome = sampleOutcome(rng);

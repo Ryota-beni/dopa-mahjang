@@ -12,6 +12,8 @@ import { Discards, NamePlate, OpponentRack, WindChips } from './ui/Table';
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 // AIの1手ごとの間（ms）。順番が目で追えるように少し間を空ける
 const AI_TURN_MS = 750;
+// 和了の瞬間の間（ms）。この間は「ツモ！」「ロン！」の演出を見せてから結果を出す
+const WIN_FREEZE_MS = 1600;
 const WALL_TOTAL = 136;
 const DEALER_TURN_OFFSET = 53;
 
@@ -33,6 +35,21 @@ export function App() {
     }, AI_TURN_MS);
     return () => window.clearTimeout(t);
   }, [round]);
+
+  // 和了の瞬間の演出 → 結果画面。流局は演出なしで即表示
+  const [resultReady, setResultReady] = useState(false);
+  useEffect(() => {
+    if (round?.phase !== 'ended') {
+      setResultReady(false);
+      return;
+    }
+    if (round.ended?.draw) {
+      setResultReady(true);
+      return;
+    }
+    const t = window.setTimeout(() => setResultReady(true), WIN_FREEZE_MS);
+    return () => window.clearTimeout(t);
+  }, [round?.phase]);
 
   function startRound() {
     const outcome = sampleOutcome(rng);
@@ -62,7 +79,8 @@ export function App() {
         <StartPanel scores={scores} roundNo={roundNo} onStart={startRound} />
       )}
 
-      {round?.ended && <ResultOverlay round={round} onNext={nextRound} />}
+      {round?.ended && !resultReady && <WinFlash round={round} onSkip={() => setResultReady(true)} />}
+      {round?.ended && resultReady && <ResultOverlay round={round} onNext={nextRound} />}
     </div>
   );
 }
@@ -212,11 +230,52 @@ function DebugPanel({ round }: { round: RoundState }) {
   );
 }
 
+/** 和了の瞬間: 「ツモ！」「ロン！」と和了牌を見せる（タップでスキップ） */
+function WinFlash({ round, onSkip }: { round: RoundState; onSkip: () => void }) {
+  const e = round.ended!;
+  const p = round.player;
+  const tile = e.win === 'tsumo' ? round.drawn : e.from !== null ? (round.discards[e.from].at(-1) ?? null) : null;
+  let label: string;
+  if (e.winner === p) label = e.win === 'tsumo' ? 'ツモ！' : 'ロン！';
+  else if (e.from === p) label = '放銃…';
+  else label = e.win === 'tsumo' ? 'ツモ' : 'ロン';
+  return (
+    <div className="win-flash" role="button" tabIndex={0} onClick={onSkip} onKeyDown={onSkip}>
+      <div className="win-flash-label">{label}</div>
+      {tile !== null && (
+        <div className="win-flash-tile">
+          <Tile kind={tile} size="lg" />
+        </div>
+      )}
+      <p className="win-flash-hint">タップでスキップ</p>
+    </div>
+  );
+}
+
+/** 0 から target まで、ゆっくり数える（点数の表示用） */
+function useCountUp(target: number, duration = 900, delay = 350): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now() + delay;
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      const eased = 1 - Math.pow(1 - t, 3);
+      setV(Math.round(target * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, delay]);
+  return v;
+}
+
 function ResultOverlay({ round, onNext }: { round: RoundState; onNext: () => void }) {
   const e = round.ended!;
   const p = round.player;
   const delta = settle(e);
   const mine = delta[p];
+  const shownPoints = useCountUp(Math.abs(mine));
 
   let title: string;
   let sub: string;
@@ -242,16 +301,18 @@ function ResultOverlay({ round, onNext }: { round: RoundState; onNext: () => voi
         {!e.draw && (
           <>
             <ul className="yaku-list">
-              {e.yaku.map((y) => (
-                <li key={y}>{y}</li>
+              {e.yaku.map((y, i) => (
+                <li key={y} style={{ animationDelay: `${0.25 + i * 0.12}s` }}>
+                  {y}
+                </li>
               ))}
             </ul>
             <p className="result-mult">{multiplierLabel(e.multiplier)}</p>
           </>
         )}
         <p className={`result-points ${mine > 0 ? 'plus' : mine < 0 ? 'minus' : ''}`}>
-          {mine > 0 ? '+' : ''}
-          {mine.toLocaleString()}
+          {mine > 0 ? '+' : mine < 0 ? '−' : ''}
+          {shownPoints.toLocaleString()}
         </p>
         {DEBUG && (
           <p className="debug-line">

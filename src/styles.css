@@ -932,12 +932,13 @@ button {
 }
 .disc-left {
   left: 28%;
-  top: 41.6%;
+  /* 6枚の列の中心を盤の中央線に合わせる（列の長さ = 6枚ぶん + 隙間5px） */
+  top: calc(50% - 3 * var(--tile-md-w) - 5px);
   transform: rotate(90deg);
 }
 .disc-right {
   left: 72%;
-  top: 58.4%;
+  top: calc(50% + 3 * var(--tile-md-w) + 5px);
   transform: rotate(-90deg);
 }
 
@@ -981,4 +982,77 @@ button {
 /* 捨て牌の列幅は固定（6枚分）。空きがあっても位置は変わらない */
 .disc .discards {
   grid-template-columns: repeat(6, var(--tile-md-w));
+}
+
+/* ---- 和了の演出 ---- */
+.win-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 214, 120, 0.3), rgba(0, 0, 0, 0.66) 70%);
+  cursor: pointer;
+  animation: fade-in 0.25s ease-out both;
+}
+
+.win-flash-label {
+  font-size: clamp(56px, 9vw, 112px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ffe39a;
+  text-shadow: 0 0 28px rgba(255, 200, 90, 0.9), 0 6px 0 #7e5b20;
+  animation: flash-pop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.win-flash-tile {
+  animation: flash-tile 0.8s 0.15s ease-out both;
+  filter: drop-shadow(0 0 18px rgba(255, 210, 110, 0.9));
+}
+
+.win-flash-tile .tile-lg {
+  transform: scale(1.5);
+}
+
+.win-flash-hint {
+  margin: 28px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  animation: fade-in 0.6s 0.6s both;
+}
+
+.result-title {
+  animation: flash-pop 0.6s 0.05s both;
+}
+
+.yaku-list li {
+  animation: rise 0.45s both;
+}
+
+@keyframes flash-pop {
+  0% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes flash-tile {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

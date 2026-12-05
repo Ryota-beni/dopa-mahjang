@@ -412,6 +412,7 @@ button {
 /* ---- 牌（3D風: 正面＋下側の厚み） ---- */
 .tile {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -705,8 +706,9 @@ button {
 
 /* 牌の図柄（スプライト）は牌の面の内側に収める */
 .tile-sprite {
+  /* 画像の外周にあるグリッド線を外に押し出して、牌の外側で切る */
   position: absolute;
-  inset: 4% 6%;
+  inset: -10%;
   pointer-events: none;
   background-repeat: no-repeat;
   image-rendering: auto;

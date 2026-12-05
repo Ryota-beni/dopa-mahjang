@@ -834,3 +834,104 @@ button {
     gap: 4px;
   }
 }
+
+/* ---- 卓らしさ: 捨て牌の向き・中央の山と風 ---- */
+.discards-rel2 {
+  transform: rotate(180deg);
+}
+.discards-rel3 {
+  transform: rotate(90deg);
+}
+.discards-rel1 {
+  transform: rotate(-90deg);
+}
+
+.stage > .center {
+  aspect-ratio: 1;
+  width: 30%;
+  min-width: 240px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.wall-edge {
+  position: absolute;
+  display: flex;
+  gap: 1px;
+}
+.wall-top,
+.wall-bottom {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.wall-top {
+  top: 0;
+}
+.wall-bottom {
+  bottom: 0;
+}
+.wall-left,
+.wall-right {
+  top: 50%;
+  transform: translateY(-50%);
+  align-items: center;
+}
+.wall-left {
+  left: 0;
+}
+.wall-right {
+  right: 0;
+}
+
+.center-inner {
+  position: absolute;
+  inset: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 34px;
+  border-radius: 10px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.18));
+  border: 1px solid rgba(240, 205, 122, 0.18);
+  text-align: center;
+}
+
+.cp {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f5efdc;
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: inset 0 -2px 0 #c8b78b;
+}
+.cp-top {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cp-bottom {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cp-left {
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.cp-right {
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.cp-dealer {
+  background: linear-gradient(#ffe39a, #d4a548);
+}

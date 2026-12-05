@@ -6,7 +6,7 @@ import { expandCounts, labelOf } from './engine/tiles';
 import { aiStep, createRound, discardTile, passRon, ron, type RoundState } from './game/round';
 import { START_POINTS, settle } from './game/score';
 import { Tile } from './ui/Tile';
-import { Discards, NamePlate, OpponentRack } from './ui/Table';
+import { Discards, NamePlate, OpponentRack, WallEdge, WindChips } from './ui/Table';
 
 // ?debug=1 で、今局の想定役満と「切ると想定どおりになる牌」を表示する（確認用）
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
@@ -148,6 +148,12 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
         </div>
 
         <div className="center">
+          <WallEdge edge="top" count={14} />
+          <WallEdge edge="bottom" count={14} />
+          <WallEdge edge="left" count={14} />
+          <WallEdge edge="right" count={14} />
+          <div className="center-inner">
+          <WindChips round={round} />
           <div className="center-info">
             <div className="center-round">第{roundNo}局</div>
             <div className="center-wall">
@@ -170,6 +176,7 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
               <DebugPanel round={round} />
             </details>
           )}
+          </div>
         </div>
       </div>
 

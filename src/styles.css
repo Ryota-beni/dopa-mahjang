@@ -855,44 +855,15 @@ button {
   background: none;
 }
 
-.wall-edge {
-  position: absolute;
-  display: flex;
-  gap: 1px;
-}
-.wall-top,
-.wall-bottom {
-  left: 50%;
-  transform: translateX(-50%);
-}
-.wall-top {
-  top: 0;
-}
-.wall-bottom {
-  bottom: 0;
-}
-.wall-left,
-.wall-right {
-  top: 50%;
-  transform: translateY(-50%);
-  align-items: center;
-}
-.wall-left {
-  left: 0;
-}
-.wall-right {
-  right: 0;
-}
-
 .center-inner {
   position: absolute;
-  inset: 34px;
+  inset: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 14px 34px;
+  padding: 14px 46px;
   border-radius: 10px;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.18));
   border: 1px solid rgba(240, 205, 122, 0.18);
@@ -934,4 +905,11 @@ button {
 }
 .cp-dealer {
   background: linear-gradient(#ffe39a, #d4a548);
+}
+
+/* ツモ牌のための空き枠（ツモ牌がないときも同じ幅を確保する） */
+.draw-slot {
+  flex: none;
+  width: var(--tile-lg-w);
+  height: calc(var(--tile-lg-w) * 1.36);
 }

@@ -63,18 +63,6 @@ export function Discards({ round, rel }: { round: RoundState; rel: number }) {
   );
 }
 
-/** 卓の中央を囲む山（裏向きの牌を並べた帯） */
-export function WallEdge({ edge, count }: { edge: 'top' | 'bottom' | 'left' | 'right'; count: number }) {
-  const vertical = edge === 'left' || edge === 'right';
-  return (
-    <div className={`wall-edge wall-${edge} ${vertical ? 'rack-v' : 'rack-h'}`}>
-      {Array.from({ length: count }, (_, i) => (
-        <Tile key={i} size="sm" />
-      ))}
-    </div>
-  );
-}
-
 /** 中央の風牌チップ（各座席の風。親の風は金色） */
 export function WindChips({ round }: { round: RoundState }) {
   const chip = (rel: number, pos: string) => {

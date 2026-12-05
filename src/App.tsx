@@ -42,14 +42,11 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <h1 className="brand">どぱ麻雀</h1>
-        <div className="topbar-info">
-          {round && <span>第{roundNo}局</span>}
-          {round && <span>残り牌 {Math.max(0, WALL_TOTAL - DEALER_TURN_OFFSET - round.turn)}</span>}
-        </div>
+        <div className="topbar-info">{round && <span>第{roundNo}局</span>}</div>
       </header>
 
       {round ? (
-        <Board round={round} scores={scores} onDiscard={(k) => setRound(discardTile(round, k))} onRon={() => setRound(ron(round))} onPass={() => setRound(passRon(round))} />
+        <Board round={round} roundNo={roundNo} scores={scores} onDiscard={(k) => setRound(discardTile(round, k))} onRon={() => setRound(ron(round))} onPass={() => setRound(passRon(round))} />
       ) : (
         <StartPanel scores={scores} roundNo={roundNo} onStart={startRound} />
       )}
@@ -82,13 +79,14 @@ function StartPanel({ scores, roundNo, onStart }: { scores: number[]; roundNo: n
 
 interface BoardProps {
   round: RoundState;
+  roundNo: number;
   scores: number[];
   onDiscard: (kind: number) => void;
   onRon: () => void;
   onPass: () => void;
 }
 
-function Board({ round, scores, onDiscard, onRon, onPass }: BoardProps) {
+function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps) {
   const p = round.player;
   const canDiscard = round.phase === 'discard';
   const target = round.plan.seats[p].target;
@@ -119,6 +117,12 @@ function Board({ round, scores, onDiscard, onRon, onPass }: BoardProps) {
         ))}
 
         <div className="center">
+          <div className="center-info">
+            <div className="center-round">第{roundNo}局</div>
+            <div className="center-wall">
+              残り <strong>{Math.max(0, WALL_TOTAL - DEALER_TURN_OFFSET - round.turn)}</strong>
+            </div>
+          </div>
           <p className="turn-text">{turnText}</p>
           {round.phase === 'ronChoice' && round.pendingDiscard !== null && (
             <div className="ron-box">
@@ -129,7 +133,12 @@ function Board({ round, scores, onDiscard, onRon, onPass }: BoardProps) {
               </div>
             </div>
           )}
-          {DEBUG && <DebugPanel round={round} />}
+          {DEBUG && (
+            <details className="debug-wrap">
+              <summary>デバッグ情報</summary>
+              <DebugPanel round={round} />
+            </details>
+          )}
         </div>
       </div>
 

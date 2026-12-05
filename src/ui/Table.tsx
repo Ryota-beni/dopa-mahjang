@@ -8,6 +8,7 @@ export function seatAt(round: RoundState, rel: number): number {
 }
 
 const REL_NAMES = ['あなた', '下家', '対面', '上家'];
+const WIND_CHARS = ['東', '南', '西', '北'];
 export const REL_AREA = ['bottom', 'right', 'top', 'left'] as const;
 
 interface SeatAreaProps {
@@ -29,6 +30,7 @@ export function SeatArea({ round, rel, scores }: SeatAreaProps) {
   return (
     <section className={`seat seat-${REL_AREA[rel]} ${active ? 'seat-active' : ''}`}>
       <header className="seat-head">
+        <span className="seat-wind">{WIND_CHARS[seat]}</span>
         <span className="seat-name">{REL_NAMES[rel]}</span>
         {seat === 0 && <span className="dealer-badge">親</span>}
         <span className="seat-score">{scores[seat].toLocaleString()}</span>

@@ -703,11 +703,11 @@ button {
   }
 }
 
-/* 牌の図柄（SVG）は牌の面の内側に収める */
-.tile > svg {
+/* 牌の図柄（スプライト）は牌の面の内側に収める */
+.tile-sprite {
   position: absolute;
-  inset: 9% 10%;
-  width: 80%;
-  height: 80%;
+  inset: 4% 6%;
   pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: auto;
 }

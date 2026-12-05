@@ -33,7 +33,8 @@ export const DEALER_EXTRA_SLOT = 52;
 /** 最大ターン数（52+83=135 が山の最後） */
 export const MAX_TURN = 83;
 /** プレイヤーが山から引く目標牌の最大枚数（これを超えると AI の和了が間に合わなくなる） */
-const MAX_PLAYER_DRAWS = 5;
+const MIN_PLAYER_DRAWS = 7;
+const MAX_PLAYER_DRAWS = 10;
 /** AIが目標牌を引く枚数の上積み（最小枚数からこの分だけ余裕を持たせる） */
 const AI_DRAW_SLACK = 2;
 /** AIの候補: ツモで上がれる形（天和・地和は親/子の初手限定なので除外） */
@@ -196,7 +197,7 @@ function tryPlan(tpl: Template, rng: Rng): Plan | null {
   shuffle(pR, rng);
   const pWt = pParts.wt;
 
-  const pL = tpl.special ? 0 : randInt(rng, 0, MAX_PLAYER_DRAWS);
+  const pL = tpl.special ? 0 : randInt(rng, MIN_PLAYER_DRAWS, MAX_PLAYER_DRAWS);
   const pDT = drawTurns(player);
   let winTurn: number;
   if (tpl.special === 'tenhou') {

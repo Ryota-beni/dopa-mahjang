@@ -130,26 +130,6 @@ export const TEMPLATES: Template[] = [
     multiplier: 1,
     yaku: ['九蓮宝燈'],
   },
-  {
-    id: 'tenhou',
-    name: '天和',
-    hand: '123m456m789m123p55s',
-    winTile: '5s',
-    win: 'tsumo',
-    special: 'tenhou',
-    multiplier: 1,
-    yaku: ['天和'],
-  },
-  {
-    id: 'chiihou',
-    name: '地和',
-    hand: '123m456m789m123p55s',
-    winTile: '5s',
-    win: 'tsumo',
-    special: 'chiihou',
-    multiplier: 1,
-    yaku: ['地和'],
-  },
 
   // ---------- 2倍 ----------
   {

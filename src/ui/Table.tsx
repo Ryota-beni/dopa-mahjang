@@ -1,6 +1,6 @@
 import { expandCounts } from '../engine/tiles';
 import type { RoundState } from '../game/round';
-import { Tile, type TileSize } from './Tile';
+import { Tile } from './Tile';
 
 /** プレイヤーからの相対位置（0=自分, 1=下家, 2=対面, 3=上家）→ 座席 */
 export function seatAt(round: RoundState, rel: number): number {
@@ -9,46 +9,55 @@ export function seatAt(round: RoundState, rel: number): number {
 
 const REL_NAMES = ['あなた', '下家', '対面', '上家'];
 const WIND_CHARS = ['東', '南', '西', '北'];
-export const REL_AREA = ['bottom', 'right', 'top', 'left'] as const;
 
-interface SeatAreaProps {
-  round: RoundState;
-  rel: number;
-  scores: number[];
+/** 名札（風の丸＋名前＋点数）。親なら「親」 */
+export function NamePlate({ round, rel, scores }: { round: RoundState; rel: number; scores: number[] }) {
+  const seat = seatAt(round, rel);
+  const active = round.seat === seat && round.phase !== 'ended';
+  return (
+    <div className={`seat-head ${active ? 'seat-active' : ''}`}>
+      <span className="seat-wind">{WIND_CHARS[seat]}</span>
+      <span className="seat-name">{REL_NAMES[rel]}</span>
+      {seat === 0 && <span className="dealer-badge">親</span>}
+      <span className="seat-score">{scores[seat].toLocaleString()}</span>
+    </div>
+  );
 }
 
-/** 自分以外の座席（捨て牌と手牌の裏/開示）。自分は捨て牌だけ表示する */
-export function SeatArea({ round, rel, scores }: SeatAreaProps) {
+/** 相手の手牌（裏向きのラック）。終局時は開示する */
+export function OpponentRack({
+  round,
+  rel,
+  vertical,
+}: {
+  round: RoundState;
+  rel: number;
+  vertical: boolean;
+}) {
   const seat = seatAt(round, rel);
-  const isOpen = round.phase === 'ended';
-  const discards = round.discards[seat];
-  const handCount = round.hands[seat].reduce((a, b) => a + b, 0);
-  const size: TileSize = rel === 0 ? 'md' : 'sm';
-  const last = discards.length - 1;
-  const active = round.seat === seat && round.phase !== 'ended';
-
+  const open = round.phase === 'ended';
+  const count = round.hands[seat].reduce((a, b) => a + b, 0);
+  const cls = `rack ${vertical ? 'rack-v' : 'rack-h'}`;
   return (
-    <section className={`seat seat-${REL_AREA[rel]} ${active ? 'seat-active' : ''}`}>
-      <header className="seat-head">
-        <span className="seat-wind">{WIND_CHARS[seat]}</span>
-        <span className="seat-name">{REL_NAMES[rel]}</span>
-        {seat === 0 && <span className="dealer-badge">親</span>}
-        <span className="seat-score">{scores[seat].toLocaleString()}</span>
-      </header>
+    <div className={cls}>
+      {open
+        ? expandCounts(round.hands[seat]).map((k, i) => <Tile key={i} kind={k} size="sm" />)
+        : Array.from({ length: count }, (_, i) => <Tile key={i} size="sm" />)}
+    </div>
+  );
+}
 
-      {rel !== 0 && (
-        <div className="opp-hand">
-          {isOpen
-            ? expandCounts(round.hands[seat]).map((k, i) => <Tile key={i} kind={k} size="sm" />)
-            : Array.from({ length: handCount }, (_, i) => <Tile key={i} size="sm" />)}
-        </div>
-      )}
-
-      <div className={`discards discards-${size}`}>
-        {discards.map((k, i) => (
-          <Tile key={i} kind={k} size={size} fresh={i === last && round.seat === seat && round.phase !== 'ended'} />
-        ))}
-      </div>
-    </section>
+/** 捨て牌（6枚ずつ並べる）。直前の捨て牌は強調する */
+export function Discards({ round, rel }: { round: RoundState; rel: number }) {
+  const seat = seatAt(round, rel);
+  const discards = round.discards[seat];
+  const last = discards.length - 1;
+  const lit = round.seat === seat && round.phase !== 'ended';
+  return (
+    <div className="discards">
+      {discards.map((k, i) => (
+        <Tile key={i} kind={k} size="md" fresh={lit && i === last} />
+      ))}
+    </div>
   );
 }

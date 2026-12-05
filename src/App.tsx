@@ -6,7 +6,7 @@ import { expandCounts, labelOf } from './engine/tiles';
 import { aiStep, createRound, discardTile, passRon, ron, type RoundState } from './game/round';
 import { START_POINTS, settle } from './game/score';
 import { Tile } from './ui/Tile';
-import { SeatArea } from './ui/Table';
+import { Discards, NamePlate, OpponentRack } from './ui/Table';
 
 // ?debug=1 で、今局の想定役満と「切ると想定どおりになる牌」を表示する（確認用）
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
@@ -122,10 +122,30 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
 
   return (
     <main className="board">
-      <div className="table">
-        {[0, 1, 2, 3].map((rel) => (
-          <SeatArea key={rel} round={round} rel={rel} scores={scores} />
-        ))}
+      <div className="stage">
+        <div className="zone zone-top">
+          <NamePlate round={round} rel={2} scores={scores} />
+          <OpponentRack round={round} rel={2} vertical={false} />
+          <Discards round={round} rel={2} />
+        </div>
+        <div className="zone zone-left">
+          <div className="side-col">
+            <NamePlate round={round} rel={3} scores={scores} />
+            <OpponentRack round={round} rel={3} vertical />
+          </div>
+          <Discards round={round} rel={3} />
+        </div>
+        <div className="zone zone-right">
+          <Discards round={round} rel={1} />
+          <div className="side-col">
+            <NamePlate round={round} rel={1} scores={scores} />
+            <OpponentRack round={round} rel={1} vertical />
+          </div>
+        </div>
+        <div className="zone zone-bottom">
+          <Discards round={round} rel={0} />
+          <NamePlate round={round} rel={0} scores={scores} />
+        </div>
 
         <div className="center">
           <div className="center-info">

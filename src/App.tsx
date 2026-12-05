@@ -123,29 +123,21 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
   return (
     <main className="board">
       <div className="stage">
-        <div className="zone zone-top">
-          <NamePlate round={round} rel={2} scores={scores} />
-          <OpponentRack round={round} rel={2} vertical={false} />
-          <Discards round={round} rel={2} />
-        </div>
-        <div className="zone zone-left">
-          <div className="side-col">
-            <NamePlate round={round} rel={3} scores={scores} />
-            <OpponentRack round={round} rel={3} vertical />
-          </div>
-          <Discards round={round} rel={3} />
-        </div>
-        <div className="zone zone-right">
-          <Discards round={round} rel={1} />
-          <div className="side-col">
-            <NamePlate round={round} rel={1} scores={scores} />
-            <OpponentRack round={round} rel={1} vertical />
-          </div>
-        </div>
-        <div className="zone zone-bottom">
-          <Discards round={round} rel={0} />
-          <NamePlate round={round} rel={0} scores={scores} />
-        </div>
+        {/* 名札・手牌ラック・捨て牌はそれぞれ固定位置に置く（ツモや打牌で位置が動かないように） */}
+        <div className="plate plate-top"><NamePlate round={round} rel={2} scores={scores} /></div>
+        <div className="rack-slot rack-top"><OpponentRack round={round} rel={2} vertical={false} /></div>
+        <div className="disc disc-top"><Discards round={round} rel={2} /></div>
+
+        <div className="plate plate-left"><NamePlate round={round} rel={3} scores={scores} /></div>
+        <div className="rack-slot rack-left"><OpponentRack round={round} rel={3} vertical /></div>
+        <div className="disc disc-left"><Discards round={round} rel={3} /></div>
+
+        <div className="plate plate-right"><NamePlate round={round} rel={1} scores={scores} /></div>
+        <div className="rack-slot rack-right"><OpponentRack round={round} rel={1} vertical /></div>
+        <div className="disc disc-right"><Discards round={round} rel={1} /></div>
+
+        <div className="disc disc-bottom"><Discards round={round} rel={0} /></div>
+        <div className="plate plate-bottom"><NamePlate round={round} rel={0} scores={scores} /></div>
 
         <div className="center">
           <div className="center-inner">

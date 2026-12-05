@@ -913,3 +913,72 @@ button {
   width: var(--tile-lg-w);
   height: calc(var(--tile-lg-w) * 1.36);
 }
+
+/* ---- 捨て牌・名札・ラックの固定配置 ----
+   捨て牌は中央寄りの角（一打目）を基準点にして、6枚ずつ次の段へ広がる。
+   各家の向きは基準点まわりの回転で作る（transform-origin を左上にする）。 */
+.disc {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.disc-bottom {
+  left: 41.6%;
+  top: 74%;
+}
+.disc-top {
+  left: 58.4%;
+  top: 26%;
+  transform: rotate(180deg);
+}
+.disc-left {
+  left: 28%;
+  top: 41.6%;
+  transform: rotate(90deg);
+}
+.disc-right {
+  left: 72%;
+  top: 58.4%;
+  transform: rotate(-90deg);
+}
+
+.plate {
+  position: absolute;
+}
+.plate-top {
+  top: 1%;
+  left: 3%;
+}
+.plate-left {
+  left: 2%;
+  top: 27%;
+}
+.plate-right {
+  right: 2%;
+  top: 27%;
+}
+.plate-bottom {
+  left: 3%;
+  bottom: 3%;
+}
+
+.rack-slot {
+  position: absolute;
+}
+.rack-top {
+  top: 1%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.rack-left {
+  left: 2%;
+  top: 33%;
+}
+.rack-right {
+  right: 2%;
+  top: 33%;
+}
+
+/* 捨て牌の列幅は固定（6枚分）。空きがあっても位置は変わらない */
+.disc .discards {
+  grid-template-columns: repeat(6, var(--tile-md-w));
+}

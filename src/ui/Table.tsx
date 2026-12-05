@@ -54,8 +54,7 @@ export function Discards({ round, rel }: { round: RoundState; rel: number }) {
   const last = discards.length - 1;
   const lit = round.seat === seat && round.phase !== 'ended';
   return (
-    // 各家の向きに合わせて回す（対面は180度、上家は右に90度、下家は左に90度）
-    <div className={`discards discards-rel${rel}`}>
+    <div className="discards">
       {discards.map((k, i) => (
         <Tile key={i} kind={k} size="md" fresh={lit && i === last} />
       ))}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DISTRIBUTION, sampleOutcome } from '../src/engine/distribution';
 import { mulberry32 } from '../src/engine/rng';
-import { parseHand, kindOf, KIND_COUNT, WALL_SIZE } from '../src/engine/tiles';
-import { planWall, simulate } from '../src/engine/deal';
+import { KIND_COUNT, WALL_SIZE } from '../src/engine/tiles';
+import { planWall, simulateRound } from '../src/engine/deal';
 import { TEMPLATES, templatesFor } from '../src/engine/templates';
 
 describe('確率テーブル', () => {
@@ -24,7 +24,7 @@ describe('確率テーブル', () => {
   });
 });
 
-describe('山の生成', () => {
+describe('山の生成（4人分）', () => {
   it('136枚で、各種類は4枚ずつ', () => {
     const rng = mulberry32(1);
     for (const t of TEMPLATES) {
@@ -36,24 +36,38 @@ describe('山の生成', () => {
     }
   });
 
-  it('全テンプレートで、適切な打牌をすれば想定どおりの役満で上がれる', () => {
-    // 各テンプレートを複数シードで検証。planWall 内部でも再生検証している
+  it('全テンプレートで、適切な打牌をすれば想定どおりの役満で最初に上がれる', () => {
     for (const t of TEMPLATES) {
       for (let seed = 1; seed <= 8; seed++) {
         const plan = planWall(t, mulberry32(seed * 7919 + 13));
         expect(plan.multiplier).toBe(t.multiplier);
         expect(plan.win).toBe(t.win);
 
-        // 外から見ても検証を再現する（目標形 R は和了牌を除いた13枚）
-        const hand = parseHand(t.hand);
-        hand[kindOf(t.winTile)]--;
-        const sim = simulate(plan.wall, plan.player, hand);
+        // 外から見ても同じ結果になることを確認（各座席の目標は plan に入っている）
+        const sim = simulateRound(
+          plan.wall,
+          plan.seats.map((s) => s.target),
+          plan.player,
+        );
         expect(sim.ok).toBe(true);
         if (sim.ok) {
+          expect(sim.win.seat).toBe(plan.player);
           expect(sim.win.turn).toBe(plan.winTurn);
           expect(sim.win.win).toBe(t.win);
           expect(sim.win.multiplier).toBe(t.multiplier);
         }
+      }
+    }
+  });
+
+  it('AIの和了は、プレイヤーの想定和了より後になる', () => {
+    const rng = mulberry32(99);
+    for (let i = 0; i < 200; i++) {
+      const o = sampleOutcome(rng);
+      const plan = planWall(o.template, rng);
+      for (const s of plan.seats) {
+        if (s.seat === plan.player || s.templateId === 'none') continue;
+        expect(s.winTurn).toBeGreaterThan(plan.winTurn);
       }
     }
   });

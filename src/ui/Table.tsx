@@ -15,31 +15,32 @@ export function NamePlate({
   round,
   rel,
   scores,
-  call,
 }: {
   round: RoundState;
   rel: number;
   scores: number[];
-  /** 和了の瞬間だけ出す吹き出し（ツモ！/ロン！ と和了牌） */
-  call?: { label: string; tile: number | null } | null;
 }) {
   const seat = seatAt(round, rel);
   const active = round.seat === seat && round.phase !== 'ended';
   return (
-    <>
-      <div className={`seat-head ${active ? 'seat-active' : ''}`}>
-        <span className="seat-wind">{WIND_CHARS[seat]}</span>
-        <span className="seat-name">{REL_NAMES[rel]}</span>
-        {seat === 0 && <span className="dealer-badge">親</span>}
-        <span className="seat-score">{scores[seat].toLocaleString()}</span>
+    <div className={`seat-head ${active ? 'seat-active' : ''}`}>
+      <span className="seat-wind">{WIND_CHARS[seat]}</span>
+      <span className="seat-name">{REL_NAMES[rel]}</span>
+      {seat === 0 && <span className="dealer-badge">親</span>}
+      <span className="seat-score">{scores[seat].toLocaleString()}</span>
+    </div>
+  );
+}
+
+/** 和了の瞬間だけ、和了者の手牌の中央に出す「ツモ！／ロン！」と和了牌 */
+export function CallBadge({ call }: { call: { label: string; tile: number | null } }) {
+  return (
+    <div className="call-badge">
+      <div className="call-bubble">
+        <span className="call-label">{call.label}</span>
+        {call.tile !== null && <Tile kind={call.tile} size="lg" />}
       </div>
-      {call && (
-        <div className="call-bubble">
-          <span className="call-label">{call.label}</span>
-          {call.tile !== null && <Tile kind={call.tile} size="sm" />}
-        </div>
-      )}
-    </>
+    </div>
   );
 }
 

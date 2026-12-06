@@ -386,6 +386,7 @@ button {
 
 /* ---- 手牌（下部の木製トレイ） ---- */
 .hand-area {
+  position: relative;
   padding: 0 0 14px;
 }
 
@@ -1474,35 +1475,32 @@ button {
   cursor: pointer;
 }
 
-.call-bubble {
+/* 和了者の手牌ラックの中央に置く（位置は親の rack-slot / hand-area の中心） */
+.call-badge {
   position: absolute;
+  left: 50%;
   top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  pointer-events: none;
+}
+
+.call-bubble {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 12px;
+  gap: 12px;
+  padding: 12px 22px;
+  border-radius: 16px;
   background: linear-gradient(#fff6d6, #f0cd7a);
   color: #2a1d05;
   white-space: nowrap;
-  box-shadow: 0 4px 0 #7e5b20, 0 8px 16px rgba(0, 0, 0, 0.45);
-  transform: translateY(-50%);
-  z-index: 12;
+  box-shadow: 0 6px 0 #7e5b20, 0 12px 24px rgba(0, 0, 0, 0.5);
   animation: flash-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
 }
 
 .call-label {
-  font-size: 20px;
+  font-size: 46px;
   font-weight: 900;
   letter-spacing: 0.06em;
-}
-
-/* 名札の右（左側の名札なら右、右側の名札なら左）に出す */
-.plate-top .call-bubble,
-.plate-left .call-bubble,
-.plate-bottom .call-bubble {
-  left: calc(100% + 10px);
-}
-.plate-right .call-bubble {
-  right: calc(100% + 10px);
+  line-height: 1;
 }

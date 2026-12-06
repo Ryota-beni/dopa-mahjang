@@ -6,12 +6,13 @@ import { expandCounts, labelOf } from './engine/tiles';
 import { aiStep, createRound, discardTile, drawStep, passRon, ron, type RoundState } from './game/round';
 import { START_POINTS, settle } from './game/score';
 import { Tile } from './ui/Tile';
-import { Discards, NamePlate, OpponentRack, WindChips } from './ui/Table';
+import { CallBadge, Discards, NamePlate, OpponentRack, WindChips } from './ui/Table';
 
 // ?debug=1 で、今局の想定役満と「切ると想定どおりになる牌」を表示する（確認用）
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 // 1手ごとの間（ms）。引く・打つの前に一拍置いて、誰の番か追えるようにする
-const TURN_MS = 800;
+// 1手ごとの間（ms）。引く前・打つ前の「ワンテンポ」。CPUの手番もこの間隔で進む
+const TURN_MS = 450;
 // 和了の瞬間の間（ms）。この間は「ツモ！」「ロン！」の演出を見せてから結果を出す
 const WIN_FREEZE_MS = 1600;
 const WALL_TOTAL = 136;
@@ -147,34 +148,31 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
     : null;
   const callOf = (rel: number) => (rel === winRel ? winCall : null);
 
-  const turnText = round.phase === 'ended'
-    ? ''
-    : round.phase === 'draw'
-      ? `${['あなた', '下家', '対面', '上家'][(round.seat - p + 4) % 4]}のツモ…`
-      : round.phase === 'ronChoice'
-      ? `${fromName}の捨て牌にロンできます`
-      : round.seat === p
-        ? 'あなたの打牌です。切る牌を選んでください'
-        : `${['あなた', '下家', '対面', '上家'][(round.seat - p + 4) % 4]}の手番`;
+  // 文字は操作が必要なときだけ出す（CPUのツモ・打牌では出さない）
+  const turnText = round.phase === 'ronChoice'
+    ? `${fromName}の捨て牌にロンできます`
+    : round.phase === 'discard'
+      ? 'あなたの打牌です。切る牌を選んでください'
+      : '';
 
   return (
     <main className="board">
       <div className="stage">
         {/* 名札・手牌ラック・捨て牌はそれぞれ固定位置に置く（ツモや打牌で位置が動かないように） */}
-        <div className="plate plate-top"><NamePlate round={round} rel={2} scores={scores} call={callOf(2)} /></div>
-        <div className="rack-slot rack-top"><OpponentRack round={round} rel={2} vertical={false} /></div>
+        <div className="plate plate-top"><NamePlate round={round} rel={2} scores={scores} /></div>
+        <div className="rack-slot rack-top"><OpponentRack round={round} rel={2} vertical={false} />{callOf(2) && <CallBadge call={callOf(2)!} />}</div>
         <div className="disc disc-top"><Discards round={round} rel={2} /></div>
 
-        <div className="plate plate-left"><NamePlate round={round} rel={3} scores={scores} call={callOf(3)} /></div>
-        <div className="rack-slot rack-left"><OpponentRack round={round} rel={3} vertical /></div>
+        <div className="plate plate-left"><NamePlate round={round} rel={3} scores={scores} /></div>
+        <div className="rack-slot rack-left"><OpponentRack round={round} rel={3} vertical />{callOf(3) && <CallBadge call={callOf(3)!} />}</div>
         <div className="disc disc-left"><Discards round={round} rel={3} /></div>
 
-        <div className="plate plate-right"><NamePlate round={round} rel={1} scores={scores} call={callOf(1)} /></div>
-        <div className="rack-slot rack-right"><OpponentRack round={round} rel={1} vertical /></div>
+        <div className="plate plate-right"><NamePlate round={round} rel={1} scores={scores} /></div>
+        <div className="rack-slot rack-right"><OpponentRack round={round} rel={1} vertical />{callOf(1) && <CallBadge call={callOf(1)!} />}</div>
         <div className="disc disc-right"><Discards round={round} rel={1} /></div>
 
         <div className="disc disc-bottom"><Discards round={round} rel={0} /></div>
-        <div className="plate plate-bottom"><NamePlate round={round} rel={0} scores={scores} call={callOf(0)} /></div>
+        <div className="plate plate-bottom"><NamePlate round={round} rel={0} scores={scores} /></div>
 
         <div className="center">
           <div className="center-inner">
@@ -206,6 +204,7 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
       </div>
 
       <section className="hand-area">
+        {callOf(0) && <CallBadge call={callOf(0)!} />}
         <div className="hand">
           {rest.map((k, i) => (
             <Tile

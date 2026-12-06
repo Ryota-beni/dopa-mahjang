@@ -44,6 +44,13 @@ describe('evaluateWin: ローカル役満', () => {
     expect(judge('1z1z2z2z3z3z4z4z5z5z6z6z7z9m', '9m', false).isWin).toBe(false);
   });
 
+  it('大車輪: 2p〜8pを各2枚（9pや他の牌が混じると不成立）', () => {
+    const r = judge('22334455667788p', '8p', false);
+    expect(r.isWin).toBe(true);
+    expect(r.yakuman.map((h) => h.name)).toEqual(['大車輪']);
+    expect(judge('2233445566778 9p', '9p', false).isWin).toBe(false);
+  });
+
   it('人和: ロンのときだけ付く（ツモでは付かない）', () => {
     expect(judge('123m456m789m123p5s5s', '5s', false, { renhou: true }).multiplier).toBe(1);
     expect(judge('123m456m789m123p5s5s', '5s', true, { renhou: true }).isWin).toBe(false);

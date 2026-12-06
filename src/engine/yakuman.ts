@@ -3,7 +3,7 @@
 // 倍率の数え方（ユーザー定義）: 通常役満=1、2倍役満=2、役満の複合は足し算。
 //   2倍: 大四喜、四暗刻単騎、国士無双13面待ち
 //   1倍: それ以外の役満（国士無双、四暗刻、大三元、小四喜、字一色、緑一色、清老頭、九蓮宝燈、四槓子、天和、地和）
-//   1倍（ローカル役満）: 大七星（字牌の七対子）、人和（自分が引く前のロン）
+//   1倍（ローカル役満）: 大七星（字牌の七対子）、大車輪（2p〜8pの七対子）、人和（自分が引く前のロン）
 //
 // 置き換え規則: 四暗刻単騎は四暗刻の代わり（1+2ではなく2）、国士13面は国士無双の代わり、
 //               大四喜がある場合は小四喜は付かない。
@@ -170,6 +170,16 @@ function daichiiseiYaku(closed: readonly number[]): YakumanHit[] | null {
   return [{ name: '大七星', count: 1 }];
 }
 
+// 大車輪（筒子の2〜8を各2枚ずつ＝七対子の形。ほかの牌は含まない）
+function daichirinYaku(closed: readonly number[]): YakumanHit[] | null {
+  const P = 9; // 1p の種類番号
+  for (let k = 0; k < KIND_COUNT; k++) {
+    const inPinzu = k >= P + 1 && k <= P + 7; // 2p〜8p
+    if (inPinzu ? closed[k] !== 2 : closed[k] !== 0) return null;
+  }
+  return [{ name: '大車輪', count: 1 }];
+}
+
 // 九蓮宝燈（同一色、1112345678999 に任意の同色牌が1枚加わった形）
 function chuurenYaku(closed: readonly number[]): YakumanHit[] | null {
   for (let s = 0; s < 3; s++) {
@@ -229,6 +239,8 @@ export function evaluateWin(input: WinInput): WinResult {
     if (chuuren) candidates.push(chuuren);
     const daichiisei = daichiiseiYaku(closed);
     if (daichiisei) candidates.push(daichiisei);
+    const daichirin = daichirinYaku(closed);
+    if (daichirin) candidates.push(daichirin);
   }
 
   // 面子分解の形（和了形として成立しているもののみ）

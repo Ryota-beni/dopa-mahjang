@@ -1,9 +1,9 @@
 // 役満判定。このゲームは「役満でなければ和了できない」ので、役満判定だけで和了可否が決まる。
 //
 // 倍率の数え方（ユーザー定義）: 通常役満=1、2倍役満=2、役満の複合は足し算。
-//   2倍: 大四喜、四暗刻単騎、国士無双13面待ち
+//   2倍: 大四喜、四暗刻単騎、国士無双13面待ち、大車輪
 //   1倍: それ以外の役満（国士無双、四暗刻、大三元、小四喜、字一色、緑一色、清老頭、九蓮宝燈、四槓子、天和、地和）
-//   1倍（ローカル役満）: 大七星（字牌の七対子）、大車輪（2p〜8pの七対子）、人和（自分が引く前のロン）
+//   1倍（ローカル役満）: 大七星（字牌の七対子）、小車輪（1p〜7p・3p〜9pの七対子）、人和（自分が引く前のロン）
 //
 // 置き換え規則: 四暗刻単騎は四暗刻の代わり（1+2ではなく2）、国士13面は国士無双の代わり、
 //               大四喜がある場合は小四喜は付かない。
@@ -170,14 +170,23 @@ function daichiiseiYaku(closed: readonly number[]): YakumanHit[] | null {
   return [{ name: '大七星', count: 1 }];
 }
 
-// 大車輪（筒子の2〜8を各2枚ずつ＝七対子の形。ほかの牌は含まない）
-function daichirinYaku(closed: readonly number[]): YakumanHit[] | null {
-  const P = 9; // 1p の種類番号
+// 筒子の連続する7種（lo〜hi の種類番号）をそれぞれ2枚ずつ、ほかの牌は含まない形（七対子）
+function pinzuPairRun(closed: readonly number[], lo: number, hi: number): boolean {
   for (let k = 0; k < KIND_COUNT; k++) {
-    const inPinzu = k >= P + 1 && k <= P + 7; // 2p〜8p
-    if (inPinzu ? closed[k] !== 2 : closed[k] !== 0) return null;
+    const inRun = k >= lo && k <= hi;
+    if (inRun ? closed[k] !== 2 : closed[k] !== 0) return false;
   }
-  return [{ name: '大車輪', count: 1 }];
+  return true;
+}
+
+// 大車輪（筒子の2〜8を各2枚ずつ＝2倍）
+function daichirinYaku(closed: readonly number[]): YakumanHit[] | null {
+  return pinzuPairRun(closed, 10, 16) ? [{ name: '大車輪', count: 2 }] : null; // 2p〜8p
+}
+
+// 小車輪（筒子の1〜7、または3〜9を各2枚ずつ＝1倍）
+function shouSharinYaku(closed: readonly number[]): YakumanHit[] | null {
+  return pinzuPairRun(closed, 9, 15) || pinzuPairRun(closed, 11, 17) ? [{ name: '小車輪', count: 1 }] : null;
 }
 
 // 九蓮宝燈（同一色、1112345678999 に任意の同色牌が1枚加わった形）
@@ -241,6 +250,8 @@ export function evaluateWin(input: WinInput): WinResult {
     if (daichiisei) candidates.push(daichiisei);
     const daichirin = daichirinYaku(closed);
     if (daichirin) candidates.push(daichirin);
+    const shouSharin = shouSharinYaku(closed);
+    if (shouSharin) candidates.push(shouSharin);
   }
 
   // 面子分解の形（和了形として成立しているもののみ）

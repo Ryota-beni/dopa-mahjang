@@ -51,6 +51,13 @@ describe('evaluateWin: ローカル役満', () => {
     expect(judge('2233445566778 9p', '9p', false).isWin).toBe(false);
   });
 
+  it('大車輪は2倍、小車輪（1-7・3-9）は1倍', () => {
+    expect(judge('22334455667788p', '8p', false).multiplier).toBe(2);
+    expect(judge('11223344556677p', '7p', false).multiplier).toBe(1);
+    expect(judge('33445566778899p', '9p', true).multiplier).toBe(1);
+    expect(judge('1122334455667 8p', '8p', false).isWin).toBe(false);
+  });
+
   it('人和: ロンのときだけ付く（ツモでは付かない）', () => {
     expect(judge('123m456m789m123p5s5s', '5s', false, { renhou: true }).multiplier).toBe(1);
     expect(judge('123m456m789m123p5s5s', '5s', true, { renhou: true }).isWin).toBe(false);

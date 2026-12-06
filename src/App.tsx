@@ -3,15 +3,15 @@ import { planWall } from './engine/deal';
 import { sampleOutcome } from './engine/distribution';
 import { mulberry32 } from './engine/rng';
 import { expandCounts, labelOf } from './engine/tiles';
-import { aiStep, createRound, discardTile, passRon, ron, type RoundState } from './game/round';
+import { aiStep, createRound, discardTile, drawStep, passRon, ron, type RoundState } from './game/round';
 import { START_POINTS, settle } from './game/score';
 import { Tile } from './ui/Tile';
 import { Discards, NamePlate, OpponentRack, WindChips } from './ui/Table';
 
 // ?debug=1 で、今局の想定役満と「切ると想定どおりになる牌」を表示する（確認用）
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
-// AIの1手ごとの間（ms）。順番が目で追えるように少し間を空ける
-const AI_TURN_MS = 750;
+// 1手ごとの間（ms）。引く・打つの前に一拍置いて、誰の番か追えるようにする
+const TURN_MS = 800;
 // 和了の瞬間の間（ms）。この間は「ツモ！」「ロン！」の演出を見せてから結果を出す
 const WIN_FREEZE_MS = 1600;
 const WALL_TOTAL = 136;
@@ -27,12 +27,17 @@ export function App() {
   const [roundNo, setRoundNo] = useState(0);
   const [scores, setScores] = useState<number[]>([START_POINTS, START_POINTS, START_POINTS, START_POINTS]);
 
-  // AIの打牌を、手番の順番どおりに1手ずつ進める
+  // 手番を1テンポずつ進める（引く → 打つ の順。AIの打牌もここで進む）
   useEffect(() => {
-    if (round?.phase !== 'aiDiscard') return;
+    if (round?.phase !== 'draw' && round?.phase !== 'aiDiscard') return;
     const t = window.setTimeout(() => {
-      setRound((s) => (s && s.phase === 'aiDiscard' ? aiStep(s) : s));
-    }, AI_TURN_MS);
+      setRound((s) => {
+        if (!s) return s;
+        if (s.phase === 'draw') return drawStep(s);
+        if (s.phase === 'aiDiscard') return aiStep(s);
+        return s;
+      });
+    }, TURN_MS);
     return () => window.clearTimeout(t);
   }, [round]);
 
@@ -79,7 +84,8 @@ export function App() {
         <StartPanel scores={scores} roundNo={roundNo} onStart={startRound} />
       )}
 
-      {round?.ended && !resultReady && <WinFlash round={round} onSkip={() => setResultReady(true)} />}
+      {/* 和了の余韻中は画面タップで結果へ飛ばせる */}
+      {round?.ended && !resultReady && <div className="freeze-catch" onClick={() => setResultReady(true)} />}
       {round?.ended && resultReady && <ResultOverlay round={round} onNext={nextRound} />}
     </div>
   );
@@ -130,9 +136,22 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
   }
 
   const fromName = round.pendingFrom !== null ? ['あなた', '下家', '対面', '上家'][(round.pendingFrom - p + 4) % 4] : '';
+  // 和了者の近くにだけ「ツモ！」「ロン！」を出す
+  const e = round.ended;
+  const winRel = e && !e.draw && e.winner !== null ? (e.winner - p + 4) % 4 : -1;
+  const winCall = winRel >= 0 && e
+    ? {
+        label: e.win === 'tsumo' ? (e.winner === p ? 'ツモ！' : 'ツモ') : e.winner === p ? 'ロン！' : 'ロン',
+        tile: e.win === 'tsumo' ? round.drawn : e.from !== null ? (round.discards[e.from].at(-1) ?? null) : null,
+      }
+    : null;
+  const callOf = (rel: number) => (rel === winRel ? winCall : null);
+
   const turnText = round.phase === 'ended'
     ? ''
-    : round.phase === 'ronChoice'
+    : round.phase === 'draw'
+      ? `${['あなた', '下家', '対面', '上家'][(round.seat - p + 4) % 4]}のツモ…`
+      : round.phase === 'ronChoice'
       ? `${fromName}の捨て牌にロンできます`
       : round.seat === p
         ? 'あなたの打牌です。切る牌を選んでください'
@@ -142,20 +161,20 @@ function Board({ round, roundNo, scores, onDiscard, onRon, onPass }: BoardProps)
     <main className="board">
       <div className="stage">
         {/* 名札・手牌ラック・捨て牌はそれぞれ固定位置に置く（ツモや打牌で位置が動かないように） */}
-        <div className="plate plate-top"><NamePlate round={round} rel={2} scores={scores} /></div>
+        <div className="plate plate-top"><NamePlate round={round} rel={2} scores={scores} call={callOf(2)} /></div>
         <div className="rack-slot rack-top"><OpponentRack round={round} rel={2} vertical={false} /></div>
         <div className="disc disc-top"><Discards round={round} rel={2} /></div>
 
-        <div className="plate plate-left"><NamePlate round={round} rel={3} scores={scores} /></div>
+        <div className="plate plate-left"><NamePlate round={round} rel={3} scores={scores} call={callOf(3)} /></div>
         <div className="rack-slot rack-left"><OpponentRack round={round} rel={3} vertical /></div>
         <div className="disc disc-left"><Discards round={round} rel={3} /></div>
 
-        <div className="plate plate-right"><NamePlate round={round} rel={1} scores={scores} /></div>
+        <div className="plate plate-right"><NamePlate round={round} rel={1} scores={scores} call={callOf(1)} /></div>
         <div className="rack-slot rack-right"><OpponentRack round={round} rel={1} vertical /></div>
         <div className="disc disc-right"><Discards round={round} rel={1} /></div>
 
         <div className="disc disc-bottom"><Discards round={round} rel={0} /></div>
-        <div className="plate plate-bottom"><NamePlate round={round} rel={0} scores={scores} /></div>
+        <div className="plate plate-bottom"><NamePlate round={round} rel={0} scores={scores} call={callOf(0)} /></div>
 
         <div className="center">
           <div className="center-inner">
@@ -226,28 +245,6 @@ function DebugPanel({ round }: { round: RoundState }) {
       <div>
         AI: {plan.seats.filter((s) => s.seat !== plan.player).map((s) => `座席${s.seat}=${s.templateId}`).join(' / ')}
       </div>
-    </div>
-  );
-}
-
-/** 和了の瞬間: 「ツモ！」「ロン！」と和了牌を見せる（タップでスキップ） */
-function WinFlash({ round, onSkip }: { round: RoundState; onSkip: () => void }) {
-  const e = round.ended!;
-  const p = round.player;
-  const tile = e.win === 'tsumo' ? round.drawn : e.from !== null ? (round.discards[e.from].at(-1) ?? null) : null;
-  let label: string;
-  if (e.winner === p) label = e.win === 'tsumo' ? 'ツモ！' : 'ロン！';
-  else if (e.from === p) label = '放銃…';
-  else label = e.win === 'tsumo' ? 'ツモ' : 'ロン';
-  return (
-    <div className="win-flash" role="button" tabIndex={0} onClick={onSkip} onKeyDown={onSkip}>
-      <div className="win-flash-label">{label}</div>
-      {tile !== null && (
-        <div className="win-flash-tile">
-          <Tile kind={tile} size="lg" />
-        </div>
-      )}
-      <p className="win-flash-hint">タップでスキップ</p>
     </div>
   );
 }

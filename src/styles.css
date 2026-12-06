@@ -985,6 +985,415 @@ button {
 }
 
 /* ---- 和了の演出 ---- */
+.result-title {
+  display: inline-block;
+  margin: 0 auto;
+  padding: 8px 26px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #fff;
+  background: linear-gradient(#7b8290, #4a505c);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4), 0 8px 18px rgba(0, 0, 0, 0.4);
+  border-radius: 4px;
+}
+.result-title.win {
+  background: linear-gradient(#ffe39a, #d4a548);
+  color: #3b2505;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.result-title.lose {
+  background: linear-gradient(#ff7b80, #c9303a);
+}
+
+.result-sub {
+  margin: 0;
+  color: #d8ccab;
+  font-size: 14px;
+}
+
+.yaku-list {
+  list-style: none;
+  margin: 14px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.yaku-list li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(rgba(240, 205, 122, 0.25), rgba(240, 205, 122, 0.08));
+  border: 1px solid rgba(240, 205, 122, 0.6);
+  color: #ffe9a8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.result-mult {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+
+.result-points {
+  margin: 14px 0 18px;
+  font-size: 40px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #f2efe6;
+}
+.result-points.plus {
+  color: var(--ok);
+}
+.result-points.minus {
+  color: #ff8a8e;
+}
+
+.result-card .primary-btn {
+  min-width: 160px;
+}
+
+.debug-line {
+  font-size: 12px;
+  color: #cfe9d8;
+}
+
+/* ---- 幅が狭い端末 ---- */
+@media (max-width: 720px) {
+  .board {
+    padding: 6px 6px 0;
+  }
+  .table {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+    padding: 8px;
+    gap: 6px;
+  }
+  .seat-name {
+    display: none;
+  }
+  .center {
+    min-height: 120px;
+    padding: 10px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 牌の図柄（スプライト）は牌の面の内側に収める */
+.tile-sprite {
+  /* 画像の外周にあるグリッド線を外に押し出して、牌の外側で切る */
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+
+/* ---- 盤面（雀魂風の配置: 中央に捨て牌、端に相手の手牌ラック） ---- */
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 1040px;
+  aspect-ratio: 1.55;
+  margin: 0 auto;
+  flex: none;
+  border-radius: 22px;
+  background:
+    radial-gradient(90% 70% at 50% 45%, var(--felt-hi) 0%, var(--felt-mid) 55%, var(--felt-lo) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 60px rgba(0, 0, 0, 0.45),
+    0 0 0 6px #3b2612,
+    0 0 0 8px #1a0f05,
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.zone {
+  position: absolute;
+  display: flex;
+  gap: 10px;
+}
+
+.zone-top {
+  top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.zone-bottom {
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.zone-left {
+  left: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  align-items: center;
+}
+
+.zone-right {
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  align-items: center;
+}
+
+.side-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage > .center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 30%;
+  min-width: 220px;
+  min-height: 0;
+}
+
+/* 捨て牌: 6枚ずつ並べる */
+.discards {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 2px;
+  justify-content: start;
+}
+
+/* 相手の手牌ラック */
+.rack {
+  display: flex;
+  gap: 1px;
+}
+
+.rack-h {
+  flex-direction: row;
+}
+
+.rack-v {
+  flex-direction: column;
+  align-items: center;
+}
+
+/* 横に寝かせた裏牌（左右の相手） */
+.rack-v .tile-sm {
+  width: calc(var(--tile-sm-w) * 1.36);
+  height: var(--tile-sm-w);
+}
+
+.seat-head.seat-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(240, 205, 122, 0.35), 0 0 16px rgba(240, 205, 122, 0.45);
+}
+
+@media (max-width: 720px) {
+  .stage {
+    aspect-ratio: 1;
+  }
+  .discards {
+    grid-template-columns: repeat(6, auto);
+  }
+  .zone-left,
+  .zone-right {
+    gap: 4px;
+  }
+}
+
+/* ---- 卓らしさ: 捨て牌の向き・中央の山と風 ---- */
+.discards-rel2 {
+  transform: rotate(180deg);
+}
+.discards-rel3 {
+  transform: rotate(90deg);
+}
+.discards-rel1 {
+  transform: rotate(-90deg);
+}
+
+.stage > .center {
+  aspect-ratio: 1;
+  width: 30%;
+  min-width: 240px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.center-inner {
+  position: absolute;
+  inset: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 46px;
+  border-radius: 10px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.18));
+  border: 1px solid rgba(240, 205, 122, 0.18);
+  text-align: center;
+}
+
+.cp {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f5efdc;
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: inset 0 -2px 0 #c8b78b;
+}
+.cp-top {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cp-bottom {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cp-left {
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.cp-right {
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.cp-dealer {
+  background: linear-gradient(#ffe39a, #d4a548);
+}
+
+/* ツモ牌のための空き枠（ツモ牌がないときも同じ幅を確保する） */
+.draw-slot {
+  flex: none;
+  width: var(--tile-lg-w);
+  height: calc(var(--tile-lg-w) * 1.36);
+}
+
+/* ---- 捨て牌・名札・ラックの固定配置 ----
+   捨て牌は中央寄りの角（一打目）を基準点にして、6枚ずつ次の段へ広がる。
+   各家の向きは基準点まわりの回転で作る（transform-origin を左上にする）。 */
+.disc {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.disc-bottom {
+  left: 41.6%;
+  top: 74%;
+}
+.disc-top {
+  left: 58.4%;
+  top: 26%;
+  transform: rotate(180deg);
+}
+.disc-left {
+  left: 28%;
+  /* 6枚の列の中心を盤の中央線に合わせる（列の長さ = 6枚ぶん + 隙間5px） */
+  top: calc(50% - 3 * var(--tile-md-w) - 5px);
+  transform: rotate(90deg);
+}
+.disc-right {
+  left: 72%;
+  top: calc(50% + 3 * var(--tile-md-w) + 5px);
+  transform: rotate(-90deg);
+}
+
+.plate {
+  position: absolute;
+}
+.plate-top {
+  top: 1%;
+  left: 3%;
+}
+.plate-left {
+  left: 2%;
+  top: 27%;
+}
+.plate-right {
+  right: 2%;
+  top: 27%;
+}
+.plate-bottom {
+  left: 3%;
+  bottom: 3%;
+}
+
+.rack-slot {
+  position: absolute;
+}
+.rack-top {
+  top: 1%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.rack-left {
+  left: 2%;
+  top: 33%;
+}
+.rack-right {
+  right: 2%;
+  top: 33%;
+}
+
+/* 捨て牌の列幅は固定（6枚分）。空きがあっても位置は変わらない */
+.disc .discards {
+  grid-template-columns: repeat(6, var(--tile-md-w));
+}
+
+/* ---- 和了の演出 ---- */
 .win-flash {
   position: fixed;
   inset: 0;
@@ -1055,4 +1464,45 @@ button {
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---- 和了の吹き出し（和了者の名札のそばだけに出す） ---- */
+.freeze-catch {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  cursor: pointer;
+}
+
+.call-bubble {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: linear-gradient(#fff6d6, #f0cd7a);
+  color: #2a1d05;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #7e5b20, 0 8px 16px rgba(0, 0, 0, 0.45);
+  transform: translateY(-50%);
+  z-index: 12;
+  animation: flash-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.call-label {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+/* 名札の右（左側の名札なら右、右側の名札なら左）に出す */
+.plate-top .call-bubble,
+.plate-left .call-bubble,
+.plate-bottom .call-bubble {
+  left: calc(100% + 10px);
+}
+.plate-right .call-bubble {
+  right: calc(100% + 10px);
 }

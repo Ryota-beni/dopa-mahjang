@@ -11,16 +11,35 @@ const REL_NAMES = ['あなた', '下家', '対面', '上家'];
 const WIND_CHARS = ['東', '南', '西', '北'];
 
 /** 名札（風の丸＋名前＋点数）。親なら「親」 */
-export function NamePlate({ round, rel, scores }: { round: RoundState; rel: number; scores: number[] }) {
+export function NamePlate({
+  round,
+  rel,
+  scores,
+  call,
+}: {
+  round: RoundState;
+  rel: number;
+  scores: number[];
+  /** 和了の瞬間だけ出す吹き出し（ツモ！/ロン！ と和了牌） */
+  call?: { label: string; tile: number | null } | null;
+}) {
   const seat = seatAt(round, rel);
   const active = round.seat === seat && round.phase !== 'ended';
   return (
-    <div className={`seat-head ${active ? 'seat-active' : ''}`}>
-      <span className="seat-wind">{WIND_CHARS[seat]}</span>
-      <span className="seat-name">{REL_NAMES[rel]}</span>
-      {seat === 0 && <span className="dealer-badge">親</span>}
-      <span className="seat-score">{scores[seat].toLocaleString()}</span>
-    </div>
+    <>
+      <div className={`seat-head ${active ? 'seat-active' : ''}`}>
+        <span className="seat-wind">{WIND_CHARS[seat]}</span>
+        <span className="seat-name">{REL_NAMES[rel]}</span>
+        {seat === 0 && <span className="dealer-badge">親</span>}
+        <span className="seat-score">{scores[seat].toLocaleString()}</span>
+      </div>
+      {call && (
+        <div className="call-bubble">
+          <span className="call-label">{call.label}</span>
+          {call.tile !== null && <Tile kind={call.tile} size="sm" />}
+        </div>
+      )}
+    </>
   );
 }
 

@@ -31,7 +31,8 @@ export interface RoundState {
   drawn: number | null;
   /** discard: プレイヤーの打牌待ち / ronChoice: 放銃牌にロンできる / ended: 終局 */
   /** discard: プレイヤーの打牌待ち / aiDiscard: AIの打牌待ち（aiStepで進める） / ronChoice: 放銃牌にロンできる / ended: 終局 */
-  phase: 'discard' | 'aiDiscard' | 'ronChoice' | 'ended';
+  /** draw: 手番の座席が引く直前（1テンポ置いてから引く） / discard: プレイヤーの打牌待ち / aiDiscard: AIの打牌待ち / ronChoice: 放銃牌にロンできる / ended: 終局 */
+  phase: 'draw' | 'discard' | 'aiDiscard' | 'ronChoice' | 'ended';
   ronCandidates: number[];
   pendingDiscard: number | null;
   pendingFrom: number | null;
@@ -53,7 +54,7 @@ export function createRound(plan: Plan): RoundState {
     hands,
     discards: [[], [], [], []],
     drawn: null,
-    phase: 'discard',
+    phase: 'draw',
     ronCandidates: [],
     pendingDiscard: null,
     pendingFrom: null,
@@ -106,9 +107,8 @@ export function passRon(state: RoundState): RoundState {
 }
 
 /**
- * 現在のターンの座席が引く（ツモ和了なら終局）。
- * プレイヤーなら打牌待ち、AIなら打牌待ち（aiDiscard）で止まる。
- * 1手ずつ進められるように、AIの打牌は aiStep で行う。
+ * 次の手番に進める。ツモ・打牌の直後にすぐ引かず、1テンポ置けるように「draw」で止める
+ * （引くのは drawStep）。山が尽きたら流局。
  */
 function beginTurn(st: RoundState): RoundState {
   if (st.turn > MAX_TURN) {
@@ -116,9 +116,18 @@ function beginTurn(st: RoundState): RoundState {
     st.ended = { draw: true, winner: null, from: null, win: null, multiplier: 0, yaku: [] };
     return st;
   }
-  const seat = st.turn % 4;
+  st.seat = st.turn % 4;
+  st.drawn = null;
+  st.phase = 'draw';
+  return st;
+}
+
+/** 手番の座席が牌を引く（ツモ和了ならここで終局）。プレイヤーは打牌待ち、AIは打牌待ちへ */
+export function drawStep(state: RoundState): RoundState {
+  if (state.phase !== 'draw') throw new Error('not draw phase');
+  const st = clone(state);
+  const seat = st.seat;
   const drawn = st.plan.wall[DEALER_EXTRA_SLOT + st.turn];
-  st.seat = seat;
   st.drawn = drawn;
   st.hands[seat][drawn]++;
 
@@ -141,7 +150,6 @@ function beginTurn(st: RoundState): RoundState {
     };
     return st;
   }
-
   st.phase = seat === st.player ? 'discard' : 'aiDiscard';
   return st;
 }

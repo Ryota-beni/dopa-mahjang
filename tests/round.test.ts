@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chooseDiscard, planWall } from '../src/engine/deal';
 import { mulberry32 } from '../src/engine/rng';
 import { TEMPLATES } from '../src/engine/templates';
-import { aiStep, createRound, discardTile, passRon, ron, type RoundState } from '../src/game/round';
+import { aiStep, createRound, discardTile, drawStep, passRon, ron, type RoundState } from '../src/game/round';
 import { settle } from '../src/game/score';
 
 // 「適切に打つ」プレイヤー: 目標形に含まれない牌を切り、ロンできるならロンする
@@ -10,7 +10,9 @@ function playCorrectly(start: RoundState): RoundState {
   let st = start;
   const target = st.plan.seats[st.player].target;
   for (let guard = 0; guard < 1000 && st.phase !== 'ended'; guard++) {
-    if (st.phase === 'aiDiscard') {
+    if (st.phase === 'draw') {
+      st = drawStep(st);
+    } else if (st.phase === 'aiDiscard') {
       st = aiStep(st);
     } else if (st.phase === 'ronChoice') {
       st = ron(st);
@@ -41,7 +43,7 @@ describe('1局の進行（プレイヤーが適切に打つ場合）', () => {
   it('プレイヤーが1回でも不適切に打つと、想定の和了では上がれない', () => {
     // 目標形にない牌ではなく、目標形の牌（＝必要牌）を切る
     const plan = planWall(TEMPLATES[0], mulberry32(5));
-    const st0 = createRound(plan);
+    const st0 = drawStep(createRound(plan));
     const target = plan.seats[plan.player].target;
     // 手牌のうち目標形にある牌を1つ切る
     const bad = st0.hands[plan.player].findIndex((c, k) => c > 0 && target[k] > 0);
@@ -55,9 +57,11 @@ describe('1局の進行（プレイヤーが適切に打つ場合）', () => {
       let st = createRound(plan);
       const target = plan.seats[plan.player].target;
       while (st.phase !== 'ended' && st.phase !== 'ronChoice') {
-        st = st.phase === 'aiDiscard'
-          ? aiStep(st)
-          : discardTile(st, chooseDiscard(st.hands[plan.player], target, st.drawn ?? -1));
+        st = st.phase === 'draw'
+          ? drawStep(st)
+          : st.phase === 'aiDiscard'
+            ? aiStep(st)
+            : discardTile(st, chooseDiscard(st.hands[plan.player], target, st.drawn ?? -1));
       }
       if (st.phase === 'ronChoice') {
         const passed = passRon(st);
@@ -74,7 +78,9 @@ describe('打牌の順番', () => {
     let st = createRound(plan);
     const seen: number[] = [];
     for (let guard = 0; guard < 8 && st.phase !== 'ended'; guard++) {
-      if (st.phase === 'aiDiscard') {
+      if (st.phase === 'draw') {
+        st = drawStep(st);
+      } else if (st.phase === 'aiDiscard') {
         seen.push(st.seat);
         st = aiStep(st);
       } else if (st.phase === 'discard') {

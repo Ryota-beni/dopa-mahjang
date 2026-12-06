@@ -35,10 +35,25 @@ export const MAX_TURN = 83;
 /** プレイヤーが山から引く目標牌の最大枚数（これを超えると AI の和了が間に合わなくなる） */
 const MIN_PLAYER_DRAWS = 7;
 const MAX_PLAYER_DRAWS = 10;
+/** 目標牌のあいだに挟む不要牌（安全牌）のツモの最大枚数（AI）。連続して目標牌ばかり来ないようにする */
+const AI_JUNK_MAX = 3;
+/** プレイヤーの和了までのツモ（pDT）は最大19枚目まで（親の4,8,…,80）なので、その範囲に収める */
+const MAX_PLAYER_PRE_DRAWS = 19;
 /** AIが目標牌を引く枚数の上積み（最小枚数からこの分だけ余裕を持たせる） */
 const AI_DRAW_SLACK = 2;
-/** AIの候補: ツモで上がれる形（天和・地和は親/子の初手限定なので除外） */
-const AI_POOL: Template[] = TEMPLATES.filter((t) => t.win === 'tsumo' && !t.special);
+/** AIの候補: ツモで上がれる形（天和・地和・人和は特殊条件なので除外、ローカル役満も除外） */
+const AI_POOL: Template[] = TEMPLATES.filter((t) => t.win === 'tsumo' && !t.special && !t.local);
+
+/** 各座席が最初に引くターン（親は4、ほかは座席番号） */
+const FIRST_DRAW_TURN = [4, 1, 2, 3];
+
+/**
+ * 座席 seat が、ターン turn の捨て牌でロンされたとき、まだ一度も引いていないか（人和の条件）。
+ * 親は配牌の14枚目（ターン0）を引いた扱いではなく、ターン4の初ツモが最初の引き。
+ */
+export function beforeFirstDraw(seat: number, turn: number): boolean {
+  return turn < FIRST_DRAW_TURN[seat];
+}
 
 export interface SeatPlan {
   seat: number;
@@ -75,8 +90,18 @@ export interface SimWin {
 
 export type SimResult = { ok: true; win: SimWin } | { ok: false; reason: string };
 
-function judge(counts: number[], winTile: number, tsumo: boolean, tenhou = false, chiihou = false): WinResult {
-  return evaluateWin({ closed: counts, winTile, tsumo, tenhou, chiihou });
+function judge(counts: number[], winTile: number, tsumo: boolean, tenhou = false, chiihou = false, renhou = false): WinResult {
+  return evaluateWin({ closed: counts, winTile, tsumo, tenhou, chiihou, renhou });
+}
+
+/** 配列から k 個をランダムに選ぶ（元の順序＝ターン順で返す） */
+function pickSubset(arr: readonly number[], k: number, rng: Rng): number[] {
+  const idx = arr.map((_, i) => i);
+  shuffle(idx, rng);
+  return idx
+    .slice(0, k)
+    .sort((a, b) => a - b)
+    .map((i) => arr[i]);
 }
 
 /** 配牌（親は14枚、ほかは13枚）を座席ごとのカウントで返す */
@@ -147,7 +172,7 @@ export function simulateRound(wall: readonly number[], targets: readonly number[
       if (y === seat) continue;
       const cand = hands[y].slice();
       cand[d]++;
-      const r = judge(cand, d, false);
+      const r = judge(cand, d, false, false, false, beforeFirstDraw(y, t));
       if (r.isWin) {
         return {
           ok: true,
@@ -198,15 +223,20 @@ function tryPlan(tpl: Template, rng: Rng): Plan | null {
   const pWt = pParts.wt;
 
   const pL = tpl.special ? 0 : randInt(rng, MIN_PLAYER_DRAWS, MAX_PLAYER_DRAWS);
+  // 和了までのプレイヤーのツモ回数 = 目標牌の枚数 + 不要牌のツモ（目標牌のあいだに散らす）
+  // 不要牌は目標牌の半分〜同数くらい挟む（連続して目標牌が来すぎないように）
+  const pJ = tpl.special ? 0 : randInt(rng, Math.floor(pL / 2), Math.min(pL, MAX_PLAYER_PRE_DRAWS - pL));
+  const pP = pL + pJ;
   const pDT = drawTurns(player);
+  const pTargetTurns = pickSubset(pDT.slice(0, pP), pL, rng);
   let winTurn: number;
   if (tpl.special === 'tenhou') {
     winTurn = 0;
   } else if (tpl.win === 'tsumo') {
-    winTurn = pDT[pL];
+    winTurn = pDT[pP];
   } else {
     // ロン: 自分が最後に切ったターンの次（AIが和了牌を引いて切る）
-    const lastDiscard = pL > 0 ? pDT[pL - 1] : player === 0 ? 0 : player;
+    const lastDiscard = pP > 0 ? pDT[pP - 1] : player === 0 ? 0 : player;
     winTurn = lastDiscard + 1;
   }
 
@@ -229,7 +259,7 @@ function tryPlan(tpl: Template, rng: Rng): Plan | null {
   total[pWt]++;
   for (let seat = 0; seat < 4; seat++) {
     if (seat === player) {
-      specs.push({ seat, tpl, R: pR, wt: pWt, L: pL, winTurn, rDraws: pDT });
+      specs.push({ seat, tpl, R: pR, wt: pWt, L: pL, winTurn, rDraws: [...pTargetTurns, pDT[pP]] });
       continue;
     }
     // 残りの牌で組めるAI目標を引く（同じ種類が4枚を超えないように）
@@ -265,7 +295,10 @@ function tryPlan(tpl: Template, rng: Rng): Plan | null {
     const cands: number[] = [];
     for (let L = minL; L <= Math.min(13, minL + AI_DRAW_SLACK); L++) cands.push(L);
     const L = cands[randInt(rng, 0, cands.length - 1)];
-    specs.push({ seat, tpl: pick.tpl, R, wt, L, winTurn: DT[L], rDraws: DT });
+    // 目標牌のあいだに不要牌のツモを挟む（和了のツモ DT[P] は目標牌より後）
+    const P = Math.min(L + randInt(rng, 0, AI_JUNK_MAX), DT.length - 1);
+    const rTurns = pickSubset(DT.slice(0, P), L, rng);
+    specs.push({ seat, tpl: pick.tpl, R, wt, L, winTurn: DT[P], rDraws: [...rTurns, DT[P]] });
   }
 
   // ---- 計画済みの牌の配置 ----

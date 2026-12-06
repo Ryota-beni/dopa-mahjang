@@ -13,8 +13,9 @@ describe('確率テーブル', () => {
 
   it('重みが正の (倍率, ロン/ツモ) には必ず和了形がある', () => {
     for (const row of DISTRIBUTION) {
-      if (row.ron > 0) expect(templatesFor(row.multiplier, 'ron').length).toBeGreaterThan(0);
-      if (row.tsumo > 0) expect(templatesFor(row.multiplier, 'tsumo').length).toBeGreaterThan(0);
+      const local = !!row.local;
+      if (row.ron > 0) expect(templatesFor(row.multiplier, 'ron', local).length).toBeGreaterThan(0);
+      if (row.tsumo > 0) expect(templatesFor(row.multiplier, 'tsumo', local).length).toBeGreaterThan(0);
     }
   });
 
@@ -75,16 +76,17 @@ describe('山の生成（4人分）', () => {
   it('抽選の出現率が確率テーブルとおおむね一致する（20000回）', () => {
     const rng = mulberry32(7);
     const n = 20000;
-    const byMult = new Map<number, number>();
+    const key = (m: number, local: boolean) => `${m}:${local ? 'local' : 'std'}`;
+    const byMult = new Map<string, number>();
     const byWin = { ron: 0, tsumo: 0 };
     for (let i = 0; i < n; i++) {
       const o = sampleOutcome(rng);
-      byMult.set(o.multiplier, (byMult.get(o.multiplier) ?? 0) + 1);
+      byMult.set(key(o.multiplier, o.local), (byMult.get(key(o.multiplier, o.local)) ?? 0) + 1);
       byWin[o.win]++;
     }
     for (const row of DISTRIBUTION) {
       const expected = (row.ron + row.tsumo) / 100;
-      const observed = (byMult.get(row.multiplier) ?? 0) / n;
+      const observed = (byMult.get(key(row.multiplier, !!row.local)) ?? 0) / n;
       // 0.05% のような稀な枠は揺れが大きいので絶対値の許容を広くする
       expect(Math.abs(observed - expected)).toBeLessThan(0.01);
     }

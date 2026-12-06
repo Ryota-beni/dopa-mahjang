@@ -3,7 +3,7 @@
 // multiplier は yakuman.ts の判定結果と一致している必要があり、テストで確認している。
 
 export type WinMode = 'ron' | 'tsumo';
-export type SpecialWin = 'tenhou' | 'chiihou';
+export type SpecialWin = 'tenhou' | 'chiihou' | 'renhou';
 
 export interface Template {
   id: string;
@@ -15,6 +15,8 @@ export interface Template {
   winTile: string;
   win: WinMode;
   special?: SpecialWin;
+  /** ローカル役満（確率テーブルで別枠に抽選する） */
+  local?: boolean;
   multiplier: number;
   /** 期待される役（テスト用） */
   yaku: string[];
@@ -314,8 +316,41 @@ export const TEMPLATES: Template[] = [
     multiplier: 6,
     yaku: ['大四喜', '字一色', '四暗刻単騎', '天和'],
   },
+
+  // ---------- ローカル役満（1倍・別枠） ----------
+  {
+    id: 'daichiisei-ron',
+    name: '大七星（ロン）',
+    hand: '1z1z2z2z3z3z4z4z5z5z6z6z7z7z',
+    winTile: '7z',
+    win: 'ron',
+    local: true,
+    multiplier: 1,
+    yaku: ['大七星'],
+  },
+  {
+    id: 'daichiisei-tsumo',
+    name: '大七星（ツモ）',
+    hand: '1z1z2z2z3z3z4z4z5z5z6z6z7z7z',
+    winTile: '7z',
+    win: 'tsumo',
+    local: true,
+    multiplier: 1,
+    yaku: ['大七星'],
+  },
+  {
+    id: 'renhou-ron',
+    name: '人和（ロン）',
+    hand: '123m456m789m123p5s5s',
+    winTile: '5s',
+    win: 'ron',
+    special: 'renhou',
+    local: true,
+    multiplier: 1,
+    yaku: ['人和'],
+  },
 ];
 
-export function templatesFor(multiplier: number, win: WinMode): Template[] {
-  return TEMPLATES.filter((t) => t.multiplier === multiplier && t.win === win);
+export function templatesFor(multiplier: number, win: WinMode, local = false): Template[] {
+  return TEMPLATES.filter((t) => t.multiplier === multiplier && t.win === win && !!t.local === local);
 }

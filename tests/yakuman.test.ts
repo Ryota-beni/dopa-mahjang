@@ -3,7 +3,12 @@ import { evaluateWin } from '../src/engine/yakuman';
 import { kindOf, parseHand } from '../src/engine/tiles';
 import { TEMPLATES } from '../src/engine/templates';
 
-function judge(hand: string, winTile: string, tsumo: boolean, extra: { tenhou?: boolean; chiihou?: boolean; kans?: string[] } = {}) {
+function judge(
+  hand: string,
+  winTile: string,
+  tsumo: boolean,
+  extra: { tenhou?: boolean; chiihou?: boolean; renhou?: boolean; kans?: string[] } = {},
+) {
   return evaluateWin({
     closed: parseHand(hand),
     kans: (extra.kans ?? []).map(kindOf),
@@ -11,6 +16,7 @@ function judge(hand: string, winTile: string, tsumo: boolean, extra: { tenhou?: 
     tsumo,
     tenhou: extra.tenhou,
     chiihou: extra.chiihou,
+    renhou: extra.renhou,
   });
 }
 
@@ -20,6 +26,7 @@ describe('evaluateWin: テンプレートの倍率と役', () => {
       const r = judge(t.hand, t.winTile, t.win === 'tsumo', {
         tenhou: t.special === 'tenhou',
         chiihou: t.special === 'chiihou',
+        renhou: t.special === 'renhou',
       });
       expect(r.isWin).toBe(true);
       expect(r.multiplier).toBe(t.multiplier);
@@ -27,6 +34,24 @@ describe('evaluateWin: テンプレートの倍率と役', () => {
       for (const y of t.yaku) expect(names).toContain(y);
     });
   }
+});
+
+describe('evaluateWin: ローカル役満', () => {
+  it('大七星: 字牌7種を各2枚（数牌が混じると不成立）', () => {
+    const r = judge('1z1z2z2z3z3z4z4z5z5z6z6z7z7z', '7z', false);
+    expect(r.isWin).toBe(true);
+    expect(r.yakuman.map((h) => h.name)).toEqual(['大七星']);
+    expect(judge('1z1z2z2z3z3z4z4z5z5z6z6z7z9m', '9m', false).isWin).toBe(false);
+  });
+
+  it('人和: ロンのときだけ付く（ツモでは付かない）', () => {
+    expect(judge('123m456m789m123p5s5s', '5s', false, { renhou: true }).multiplier).toBe(1);
+    expect(judge('123m456m789m123p5s5s', '5s', true, { renhou: true }).isWin).toBe(false);
+  });
+
+  it('人和フラグがなければ、普通の形は和了にならない', () => {
+    expect(judge('123m456m789m123p5s5s', '5s', false).isWin).toBe(false);
+  });
 });
 
 describe('evaluateWin: 境界条件', () => {

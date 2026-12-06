@@ -3,6 +3,7 @@
 // 倍率の数え方（ユーザー定義）: 通常役満=1、2倍役満=2、役満の複合は足し算。
 //   2倍: 大四喜、四暗刻単騎、国士無双13面待ち
 //   1倍: それ以外の役満（国士無双、四暗刻、大三元、小四喜、字一色、緑一色、清老頭、九蓮宝燈、四槓子、天和、地和）
+//   1倍（ローカル役満）: 大七星（字牌の七対子）、人和（自分が引く前のロン）
 //
 // 置き換え規則: 四暗刻単騎は四暗刻の代わり（1+2ではなく2）、国士13面は国士無双の代わり、
 //               大四喜がある場合は小四喜は付かない。
@@ -22,6 +23,8 @@ export interface WinInput {
   tenhou?: boolean;
   /** 子の第一ツモ和了（地和） */
   chiihou?: boolean;
+  /** 人和（ローカル役満）: 自分が一度も引く前の捨て牌でのロン和了（ツモなら付かない） */
+  renhou?: boolean;
 }
 
 export interface YakumanHit {
@@ -160,6 +163,13 @@ function kokushiYaku(closed: readonly number[], winTile: number): YakumanHit[] |
     : [{ name: '国士無双', count: 1 }];
 }
 
+// 大七星（字牌7種をそれぞれ2枚ずつ＝字牌の七対子。数牌は含まない）
+function daichiiseiYaku(closed: readonly number[]): YakumanHit[] | null {
+  for (let k = 0; k < 27; k++) if (closed[k] > 0) return null;
+  for (let k = 27; k < KIND_COUNT; k++) if (closed[k] !== 2) return null;
+  return [{ name: '大七星', count: 1 }];
+}
+
 // 九蓮宝燈（同一色、1112345678999 に任意の同色牌が1枚加わった形）
 function chuurenYaku(closed: readonly number[]): YakumanHit[] | null {
   for (let s = 0; s < 3; s++) {
@@ -207,15 +217,18 @@ export function evaluateWin(input: WinInput): WinResult {
   if (kans.length === 4) universal.push({ name: '四槓子', count: 1 });
   if (tenhou) universal.push({ name: '天和', count: 1 });
   if (chiihou) universal.push({ name: '地和', count: 1 });
+  if (input.renhou && !tsumo) universal.push({ name: '人和', count: 1 });
 
   const candidates: YakumanHit[][] = [];
 
-  // 国士・九蓮は面子分解を使わない形
+  // 国士・九蓮・大七星は面子分解を使わない形
   if (kans.length === 0) {
     const kokushi = kokushiYaku(closed, winTile);
     if (kokushi) candidates.push(kokushi);
     const chuuren = chuurenYaku(closed);
     if (chuuren) candidates.push(chuuren);
+    const daichiisei = daichiiseiYaku(closed);
+    if (daichiisei) candidates.push(daichiisei);
   }
 
   // 面子分解の形（和了形として成立しているもののみ）

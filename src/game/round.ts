@@ -1,7 +1,7 @@
 // 1局の進行（1手ずつ）。プレイヤーの打牌・ロン/見逃しを受け取り、AIは自動で打つ。
 // 和了判定はすべて役満判定（engine/yakuman）に任せる。想定どおりかどうかはここでは判定しない。
 
-import { chooseDiscard, DEALER_EXTRA_SLOT, MAX_TURN, type Plan } from '../engine/deal';
+import { beforeFirstDraw, chooseDiscard, DEALER_EXTRA_SLOT, MAX_TURN, type Plan } from '../engine/deal';
 import { evaluateWin } from '../engine/yakuman';
 import { KIND_COUNT } from '../engine/tiles';
 
@@ -180,7 +180,7 @@ function afterDiscard(st: RoundState, from: number, d: number): boolean {
     const y = (from + k) % 4;
     const cand = st.hands[y].slice();
     cand[d]++;
-    if (evaluateWin({ closed: cand, winTile: d, tsumo: false }).isWin) cands.push(y);
+    if (evaluateWin({ closed: cand, winTile: d, tsumo: false, renhou: beforeFirstDraw(y, st.turn) }).isWin) cands.push(y);
   }
   if (cands.length === 0) return false;
   if (cands.includes(st.player)) {
@@ -197,7 +197,7 @@ function afterDiscard(st: RoundState, from: number, d: number): boolean {
 function endByRon(st: RoundState, winner: number, from: number, d: number): void {
   const cand = st.hands[winner].slice();
   cand[d]++;
-  const r = evaluateWin({ closed: cand, winTile: d, tsumo: false });
+  const r = evaluateWin({ closed: cand, winTile: d, tsumo: false, renhou: beforeFirstDraw(winner, st.turn) });
   st.phase = 'ended';
   st.ended = {
     draw: false,

@@ -1,17 +1,21 @@
 // 局の結果の確率配分（仮決定）。単位は%。合計100。
 // ロン/ツモは各倍率ごとに 50:50 を基本にしている。6倍はツモ（天和）のみ。
+// ローカル役満（大七星・人和）は1倍の別枠で、合計1%（薄め）。
 
 import type { Rng } from './rng';
 import { templatesFor, type Template, type WinMode } from './templates';
 
 export interface DistributionRow {
   multiplier: number;
+  /** ローカル役満の枠（通常の1倍とは別に抽選する） */
+  local?: boolean;
   ron: number;
   tsumo: number;
 }
 
 export const DISTRIBUTION: DistributionRow[] = [
-  { multiplier: 1, ron: 42.5, tsumo: 42.5 },
+  { multiplier: 1, ron: 42, tsumo: 42 },
+  { multiplier: 1, local: true, ron: 0.5, tsumo: 0.5 },
   { multiplier: 2, ron: 4, tsumo: 4 },
   { multiplier: 3, ron: 2, tsumo: 2 },
   { multiplier: 4, ron: 1, tsumo: 1 },
@@ -21,16 +25,18 @@ export const DISTRIBUTION: DistributionRow[] = [
 
 export interface Outcome {
   multiplier: number;
+  local: boolean;
   win: WinMode;
   template: Template;
 }
 
 /** 確率テーブルから「倍率＋和了方法」を選び、該当する和了形を1つ選ぶ */
 export function sampleOutcome(rng: Rng): Outcome {
-  const slots: { multiplier: number; win: WinMode; weight: number }[] = [];
+  const slots: { multiplier: number; local: boolean; win: WinMode; weight: number }[] = [];
   for (const row of DISTRIBUTION) {
-    if (row.ron > 0) slots.push({ multiplier: row.multiplier, win: 'ron', weight: row.ron });
-    if (row.tsumo > 0) slots.push({ multiplier: row.multiplier, win: 'tsumo', weight: row.tsumo });
+    const local = !!row.local;
+    if (row.ron > 0) slots.push({ multiplier: row.multiplier, local, win: 'ron', weight: row.ron });
+    if (row.tsumo > 0) slots.push({ multiplier: row.multiplier, local, win: 'tsumo', weight: row.tsumo });
   }
   const total = slots.reduce((a, s) => a + s.weight, 0);
   let r = rng() * total;
@@ -42,10 +48,10 @@ export function sampleOutcome(rng: Rng): Outcome {
     }
     r -= s.weight;
   }
-  const pool = templatesFor(picked.multiplier, picked.win);
+  const pool = templatesFor(picked.multiplier, picked.win, picked.local);
   if (pool.length === 0) {
-    throw new Error(`no template for ${picked.multiplier}x ${picked.win}`);
+    throw new Error(`no template for ${picked.multiplier}x ${picked.win}${picked.local ? ' (local)' : ''}`);
   }
   const template = pool[Math.floor(rng() * pool.length)];
-  return { multiplier: picked.multiplier, win: picked.win, template };
+  return { multiplier: picked.multiplier, local: picked.local, win: picked.win, template };
 }

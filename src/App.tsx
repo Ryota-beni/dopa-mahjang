@@ -12,7 +12,7 @@ import { CallBadge, Discards, NamePlate, OpponentRack, WindChips } from './ui/Ta
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 // 1手ごとの間（ms）。引く・打つの前に一拍置いて、誰の番か追えるようにする
 // 1手ごとの間（ms）。引く前・打つ前の「ワンテンポ」。CPUの手番もこの間隔で進む
-const TURN_MS = 450;
+const TURN_MS = 320;
 // 和了の瞬間の間（ms）。この間は「ツモ！」「ロン！」の演出を見せてから結果を出す
 const WIN_FREEZE_MS = 1600;
 const WALL_TOTAL = 136;
